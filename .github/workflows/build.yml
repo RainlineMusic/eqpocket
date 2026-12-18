@@ -1,0 +1,27 @@
+name: Build EQ Pocket
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --config Release --parallel 3
+      - if: runner.os == 'macOS'
+        run: |
+          cd build/EQPocket_artefacts/Release
+          ditto -c -k --sequesterRsrc VST3 ../VST3.zip
+          ditto -c -k --sequesterRsrc AU ../AU.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EQ-Pocket-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            build/EQPocket_artefacts/Release/VST3/
+            build/EQPocket_artefacts/*.zip
